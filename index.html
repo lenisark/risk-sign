@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>위험성평가 서명</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --navy:#1F4E79; --navy-l:#D6E3F0; --gray:#F2F2F2; --line:#D9D9D9; --text:#222; --sub:#666; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Pretendard,'맑은 고딕',sans-serif; color:var(--text); background:#fafafa; -webkit-text-size-adjust:100%; }
+  header { background:var(--navy); color:#fff; padding:18px 20px; }
+  header .y { font-size:13px; opacity:.85; }
+  header h1 { margin:4px 0 0; font-size:19px; font-weight:700; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:12px; }
+  .who { font-size:15px; line-height:1.7; }
+  .who b { color:var(--navy); }
+  .muted { color:var(--sub); font-size:13px; line-height:1.6; }
+  .legend { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; font-size:12px; }
+  .badge { display:inline-block; min-width:24px; text-align:center; padding:2px 7px; border-radius:4px; font-size:12px; font-weight:700; }
+  .r-상 { background:var(--navy); color:#fff; }
+  .r-중 { background:var(--navy-l); color:var(--navy); }
+  .r-하 { background:var(--gray); color:#555; }
+  h2 { font-size:16px; margin:20px 4px 10px; color:var(--navy); }
+  .item { background:#fff; border:1px solid var(--line); border-left:4px solid var(--line); border-radius:6px; padding:12px 14px; margin-bottom:8px; }
+  .item.lv-상 { border-left-color:var(--navy); }
+  .item.lv-중 { border-left-color:#8FB0D3; }
+  .item .top { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--sub); }
+  .item .task { font-weight:700; color:var(--text); font-size:14px; }
+  .item .hz { margin:8px 0 6px; font-size:14px; line-height:1.55; }
+  .item .row { font-size:13px; line-height:1.55; margin-top:4px; }
+  .item .row span.k { color:var(--sub); display:inline-block; min-width:60px; }
+  .patrol { display:grid; gap:8px; }
+  .patrol label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--sub); }
+  .dt-row { display:flex; gap:6px; }
+  .dt-row input { flex:1; min-width:0; }
+  .dt-row .btn-sub { flex:none; white-space:nowrap; }
+  .patrol input { font:inherit; font-size:15px; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:9px 10px; background:#fff; }
+  textarea { width:100%; min-height:90px; border:1px solid var(--line); border-radius:6px; padding:10px; font:inherit; font-size:14px; }
+  .pad-wrap { position:relative; border:2px dashed #9FB7D0; border-radius:8px; background:#fff; touch-action:none; }
+  canvas { display:block; width:100%; height:180px; cursor:crosshair; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  .pad-hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#b5c4d4; pointer-events:none; font-size:15px; }
+  .row-btn { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  label.chk { display:flex; gap:8px; align-items:flex-start; font-size:14px; line-height:1.5; margin:12px 0; }
+  label.chk input { width:20px; height:20px; margin-top:1px; flex:none; }
+  button { font:inherit; border-radius:6px; cursor:pointer; }
+  .btn-sub { background:#fff; border:1px solid var(--line); padding:6px 12px; font-size:13px; }
+  .btn-main { width:100%; background:var(--navy); color:#fff; border:0; padding:14px; font-size:16px; font-weight:700; margin-top:6px; }
+  .btn-main:disabled { background:#9aaabb; cursor:not-allowed; }
+  .err { color:#B00020; font-size:13px; margin-top:8px; min-height:18px; }
+  .done { text-align:center; padding:36px 16px; }
+  .done .ok { width:56px; height:56px; border-radius:50%; background:var(--navy); color:#fff; font-size:30px; line-height:56px; margin:0 auto 14px; }
+  .empty { color:var(--sub); font-size:14px; padding:10px 4px; }
+</style>
+</head>
+<body>
+<script>
+// ▼ Apps Script 웹앱 배포 URL(…/exec). 배포 URL이 바뀌면 이 줄만 고치면 됩니다.
+const API_URL = '여기에_웹앱_exec_URL_붙여넣기';
+</script>
+
+<header>
+  <div class="y" id="hYear"></div>
+  <h1 id="hTitle"></h1>
+</header>
+
+<main id="app"></main>
+
+<script>
+// 제출 어댑터 (Apps Script 화면용). GitHub Pages 화면(index.html)은 fetch로 바꿔 씀
+function apiSubmit(token, png, comment, extra) {
+  // text/plain으로 보내야 CORS 사전 요청 없이 Apps Script doPost로 바로 전달됨
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'submit', token: token, png: png, comment: comment, extra: extra }) })
+    .then(r => r.json())
+    .then(r => { if (!r.ok) throw new Error(r.error || '제출에 실패했습니다.'); return r; });
+}
+function main(DATA) {
+  const $ = (s, el) => (el || document).querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isReview = DATA.stage === '부서검토';
+  $('#hYear').textContent = DATA.year + '년 위험성평가 · ' + DATA.corpName;
+  $('#hTitle').textContent = isReview ? '부서 검토 서명 (근로자 참여)' : '평가 결과 확인 서명';
+  if (DATA.isTest) { const b = document.createElement('div'); b.textContent = '테스트 화면 · 이 서명은 보고서에 들어가지 않습니다'; b.style.cssText = 'background:#FFF2CC;color:#6b5200;font-weight:700;text-align:center;padding:8px;font-size:13px'; document.body.insertBefore(b, document.querySelector('main')); }
+
+  const app = $('#app');
+  const deptLabel = DATA.dept + (DATA.team ? ' · ' + DATA.team : '');
+
+  if (DATA.done) { renderDone(DATA.signedAt, true); return; }
+
+  const intro = isReview
+    ? '인사총무팀이 작성한 우리 부서 위험성평가 초안입니다. 현재 안전보건조치가 실제와 다르거나, 빠진 위험(다칠 뻔한 일 포함)이 있으면 아래 의견란에 적어 주세요. 이 서명은 산업안전보건법상 <b>근로자 참여 기록</b>으로 3년간 보존됩니다.'
+    : '대표이사 승인을 마친 ' + esc(DATA.year) + '년 위험성평가 결과 중 우리 부서 작업에 해당하는 항목입니다. 각 위험요인과 감소대책을 읽고 확인 서명해 주세요. 이 서명은 <b>결과 공유 기록</b>으로 3년간 보존됩니다.';
+
+  let html = '';
+  html += '<div class="card who"><b>' + esc(DATA.name) + '</b>' + (DATA.rank ? ' ' + esc(DATA.rank) : '') + '님 · ' + esc(deptLabel) +
+          '<div class="muted" style="margin-top:6px">' + intro + '</div>' +
+          '<div class="muted" style="margin-top:8px">관리감독자 ' + esc(DATA.supervisor || '-') + ' · 평가 기간 ' + esc(DATA.period || '-') + ' · 문서 ' + esc(DATA.version || '-') + '</div>' +
+          '<div class="legend"><span class="badge r-상">상</span> 사망·장애 가능, 즉시 개선 <span class="badge r-중">중</span> 치료가 필요한 부상·질병 <span class="badge r-하">하</span> 경미한 부상·불편</div>' +
+          '</div>';
+
+  html += '<h2>우리 부서 해당 작업 ' + DATA.items.length + '건 <span class="muted" style="font-weight:400">(' + esc(DATA.codes.join(', ')) + ')</span></h2>';
+  if (!DATA.items.length) html += '<div class="empty">해당 항목이 없습니다. 인사총무팀에 문의해 주세요.</div>';
+  DATA.items.forEach(it => {
+    html += '<div class="item lv-' + esc(it.risk) + '">' +
+      '<div class="top"><span class="badge r-' + esc(it.risk) + '">' + esc(it.risk) + '</span><span class="task">' + esc(it.code) + ' ' + esc(it.task) + '</span><span>· ' + esc(it.cat) + '</span></div>' +
+      '<div class="hz">' + esc(it.hazard) + '</div>' +
+      '<div class="row"><span class="k">현재 조치</span>' + esc(it.current) + '</div>' +
+      '<div class="row"><span class="k">감소대책</span>' + esc(it.measure) + (it.after ? ' <span class="badge r-' + esc(it.after) + '">개선 후 ' + esc(it.after) + '</span>' : '') + '</div>' +
+      '<div class="row"><span class="k">담당·기한</span>' + esc(it.owner) + ' · ' + esc(it.due) + (it.done ? ' (완료 ' + esc(it.done) + ')' : '') + '</div>' +
+      (it.note ? '<div class="row muted">' + esc(it.note) + '</div>' : '') +
+      '</div>';
+  });
+
+  html += '<div class="card" id="signCard">';
+  if (isReview) {
+    html += '<div style="font-weight:700;margin-bottom:4px">순회점검 기록</div>' +
+            '<div class="muted" style="margin-bottom:8px">부서장과 함께 실제 작업 장소를 둘러보며 위 항목을 확인한 일시와 장소를 적어 주세요.</div>' +
+            '<div class="patrol"><label>점검 일시<span class="dt-row"><input type="datetime-local" id="patrolAt"><button type="button" class="btn-sub" id="patrolNow">지금 시각</button></span></label>' +
+            '<label>점검 장소 <span style="font-size:12px">(부서 작업 기준으로 미리 채웠어요. 실제로 둘러본 곳에 맞게 고쳐 주세요)</span><input type="text" id="patrolPlace" maxlength="200" placeholder="예) 본사 3층 사무실, 옥외 전시장·주차장"></label></div>';
+    html += '<div style="font-weight:700;margin:14px 0 6px">수정·추가 의견 <span class="muted" style="font-weight:400">(없으면 비워 두세요)</span></div>' +
+            '<textarea id="comment" placeholder="예) A-4 출입구에 이미 미끄럼 방지 매트가 있음 / 주차장 야간 조명이 어두워 차량 이동 시 위험"></textarea>';
+  }
+  html += '<label class="chk"><input type="checkbox" id="agree"><span>' +
+          (isReview ? '우리 부서 작업의 위험요인과 감소대책을 검토했습니다.' : '우리 부서 작업의 유해·위험요인과 감소대책을 안내받고 확인했습니다.') +
+          '</span></label>' +
+          '<div style="font-weight:700;margin-bottom:6px">서명</div>' +
+          '<div class="pad-wrap"><canvas id="pad"></canvas><div class="pad-hint" id="padHint">여기에 손가락이나 마우스로 서명하세요</div></div>' +
+          '<div class="row-btn"><span class="muted">' + esc(DATA.name) + '</span><button class="btn-sub" id="clear" type="button">지우기</button></div>' +
+          '<button class="btn-main" id="submit" disabled>서명 제출</button>' +
+          '<div class="err" id="err"></div>' +
+          '</div>';
+  app.innerHTML = html;
+
+  // ── 서명 패드 ──
+  const canvas = $('#pad'), ctx = canvas.getContext('2d');
+  let drawing = false, strokes = 0, last = null, lastW = 0;
+  function fit() {
+    const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (Math.round(r.width) === lastW) return; // 모바일 주소창 변화 등 높이만 바뀌면 무시
+    lastW = Math.round(r.width);
+    const prev = strokes ? canvas.toDataURL() : null;
+    canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+    if (prev) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, r.width, r.height); img.src = prev; }
+  }
+  fit(); window.addEventListener('resize', fit);
+  const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // iOS Safari·Slack 인앱 브라우저는 터치 이벤트로, 마우스·펜은 포인터 이벤트로 그림
+  function startAt(p) { drawing = true; last = p; $('#padHint').style.display = 'none'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill(); }
+  function lineTo(p) { if (!drawing) return; ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; }
+  const end = () => { if (drawing) { drawing = false; strokes++; update(); } };
+  const tpos = t => { const r = canvas.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); startAt(tpos(e.touches[0])); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); lineTo(tpos(e.touches[0])); }, { passive: false });
+  canvas.addEventListener('touchend', e => { e.preventDefault(); end(); }, { passive: false });
+  canvas.addEventListener('touchcancel', end);
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} startAt(pos(e)); });
+  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; lineTo(pos(e)); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => canvas.addEventListener(t, e => { if (e.pointerType !== 'touch') end(); }));
+  $('#clear').addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); strokes = 0; $('#padHint').style.display = ''; update(); });
+  $('#agree').addEventListener('change', update);
+  if (isReview) {
+    const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+    $('#patrolAt').max = localNow();
+    if (DATA.place) $('#patrolPlace').value = DATA.place;
+    $('#patrolNow').addEventListener('click', () => { const v = localNow(); $('#patrolAt').max = v; $('#patrolAt').value = v; update(); });
+    $('#patrolAt').addEventListener('input', update); $('#patrolPlace').addEventListener('input', update);
+  }
+  function update() {
+    const patrolOk = !isReview || ($('#patrolAt').value && $('#patrolPlace').value.trim());
+    $('#submit').disabled = !($('#agree').checked && strokes > 0 && patrolOk);
+  }
+
+  // 흰 배경 PNG로 내보내기
+  function exportPng() {
+    const out = document.createElement('canvas');
+    out.width = canvas.width; out.height = canvas.height;
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height); o.drawImage(canvas, 0, 0);
+    return out.toDataURL('image/png');
+  }
+
+  $('#submit').addEventListener('click', () => {
+    const btn = $('#submit'); btn.disabled = true; btn.textContent = '제출 중…'; $('#err').textContent = '';
+    const comment = isReview ? $('#comment').value : '';
+    const extra = isReview ? { patrolAt: $('#patrolAt').value, patrolPlace: $('#patrolPlace').value } : {};
+    apiSubmit(DATA.token, exportPng(), comment, extra)
+      .then(r => renderDone(r.signedAt, !!r.already))
+      .catch(e => { btn.disabled = false; btn.textContent = '서명 제출'; $('#err').textContent = (e && e.message) || '제출에 실패했습니다. 다시 시도해 주세요.'; });
+  });
+
+  function renderDone(at, already) {
+    app.innerHTML = '<div class="card done"><div class="ok">✓</div>' +
+      '<div style="font-size:17px;font-weight:700">' + (already ? '이미 서명하셨습니다' : '서명이 접수되었습니다') + '</div>' +
+      '<div class="muted" style="margin-top:8px">' + esc(DATA.name) + ' · ' + esc(deptLabel) + '<br>' + esc(at || '') + '</div>' +
+      '<div class="muted" style="margin-top:14px">일하면서 위험하다고 느낀 점이나 다칠 뻔한 일이 생기면<br>부서장 또는 인사총무팀에 언제든 알려 주세요.</div></div>';
+    window.scrollTo(0, 0);
+  }
+}
+
+(function boot() {
+  const app = document.getElementById('app');
+  const show = (title, msg) => {
+    document.getElementById('hTitle').textContent = title;
+    app.innerHTML = '<div class="card" style="text-align:center;padding:32px 16px"><div style="font-size:16px;font-weight:700;color:#1F4E79">' + title + '</div><div class="muted" style="margin-top:8px">' + msg + '</div></div>';
+  };
+  const token = new URLSearchParams(location.search).get('t');
+  document.getElementById('hYear').textContent = '디에스오토 위험성평가';
+  if (!token) return show('링크를 확인할 수 없습니다', '안내받은 링크로 접속해 주세요.');
+  show('불러오는 중…', '잠시만 기다려 주세요.');
+  fetch(API_URL + '?api=sign&t=' + encodeURIComponent(token))
+    .then(r => r.json())
+    .then(r => { if (!r.ok) return show(r.title || '오류', r.message || ''); app.innerHTML = ''; main(r.data); })
+    .catch(() => show('불러오지 못했습니다', '네트워크 상태를 확인하고 새로고침해 주세요. 계속 안 되면 인사총무팀에 문의해 주세요.'));
+})();
+</script>
+</body>
+</html>
